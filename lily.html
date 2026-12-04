@@ -11,7 +11,13 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<audio id="bgm" src="You%20and%20Me%20Against%20the%20World.mp3" loop preload="auto"></audio>
+<button id="musicBtn" style="position:fixed;right:16px;bottom:16px;z-index:10;padding:10px 14px;border:0;border-radius:999px;background:rgba(255,255,255,0.18);color:#fff;font:14px sans-serif;backdrop-filter:blur(6px)">
+  Play Music
+</button>
+  
 <script>
+
 
 const TAU = Math.PI * 2;
 const cv = document.getElementById('gl');
@@ -340,6 +346,20 @@ function frameLoop(now) {
   requestAnimationFrame(frameLoop);
 }
 requestAnimationFrame(frameLoop);
+
+
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
+musicBtn.addEventListener('click', async () => {
+  if (bgm.paused) {
+    await bgm.play();
+    musicBtn.textContent = 'Pause Music';
+  } else {
+    bgm.pause();
+    musicBtn.textContent = 'Play Music';
+  }
+});
+  
 </script>
 </body>
 </html>
