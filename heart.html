@@ -56,49 +56,56 @@ const ctx = canvas.getContext("2d");
 const phrases = [
   "I love you", "Je t'aime", "Te amo", "Ti amo", "Ich liebe dich",
   "사랑해", "Я люблю тебя", "愛してる", "Ik hou van je", "Seni seviyorum",
-  "Mahal kita", "Te quiero", "Wo ai ni", "أحبك", "I love you so much",
-  "Je t'aime infini", "Te amo mucho", "I love you forever", "Eu te amo",
+  "Mahal kita", "Te quiero", "Wo ai ni", "أحبك", "Eu te amo",
   "Miluji tě", "Kocham cię", "Szeretlek", "Ek het jou lief", "Nakuupenda",
-  "Mina armastan sind", "Es tevi mīlu", "Aš tave myliu", "Ti du", "Aloha au ia 'oe"
+  "Mina armastan sind", "Es tevi mīlu", "Aš tave myliu", "Ti du", "Aloha au ia 'oe",
+  "Mo ti ni fe", "Enkosi", "Ngiyakuthanda", "Koro i a te koe", "Aroha nui",
+  "Mi amor", "Mon coeur", "Te adoramos", "Amo-te", "T'estimo",
+  "Maith agat", "Rwy'n dy garu di", "Tha gaol agam ort", "Mìosach", "Jeg elsker deg",
+  "Jag älskar dig", "Rakastan sinua", "Ég elska þig", "Milujem ťa", "Ljubim te",
+  "Volim te", "Te dua", "Te iubesc", "Oghab", "S'agapo",
+  "Mahal na mahal kita", "Iniibig kita", "Nakupenda sana", "Ndiyakuthanda", "Ndinokuda",
+  "Wena ndiyakuthanda", "Ndiyafuna ukukuthanda", "Ke a go rata", "Ke a rata", "Ndiyathanda",
+  "Ek is lief vir jou", "Oba chikwama", "Nkhukhumba", "Ninakupenda", "Ninakupenda kweli",
+  "Kea o rata", "Wa ku rhandza", "Ndi a u funa", "U a ni funa", "Ndi khou u funa",
+  "I adore you", "You're my heart", "Forever yours", "Always with you", "My love"
 ];
 
-const colors = ["#ff2a55", "#ff477e", "#ff7096", "#ff85a1", "#ff9ebb", "#ffb3c6"];
+const colors = ["#ff2a55", "#ff477e", "#ff6b8b", "#ff85a1", "#ff9ebb", "#ffb3c6", "#e63956"];
 
 let items = [];
 let startTime = performance.now();
 
 function insideHeart(x, y) {
-  const nx = x / 1.15;
-  const ny = (y + 0.12) / 1.05;
+  const nx = x / 1.12;
+  const ny = (y + 0.14) / 1.02;
   const a = nx * nx + ny * ny - 1;
   return a * a * a - nx * nx * ny * ny * ny <= 0;
 }
 
 function buildItems() {
   items = [];
-  const stepX = 0.145;
-  const stepY = 0.088;
+  const stepX = 0.23;
+  const stepY = 0.115;
 
-  for (let y = -1.05; y <= 1.05; y += stepY) {
-    const rowShift = (Math.round((y + 1.05) / stepY) % 2) * (stepX * 0.5);
+  for (let y = -0.95; y <= 0.95; y += stepY) {
+    const rowIdx = Math.round((y + 0.95) / stepY);
+    const rowShift = (rowIdx % 2) * (stepX * 0.5);
     for (let x = -1.25; x <= 1.25; x += stepX) {
       const px = x + rowShift;
       if (insideHeart(px, y)) {
-        const distFromCenter = Math.hypot(px, y + 0.15);
+        const jitterX = Math.sin(items.length * 12.9898) * 0.025;
+        const jitterY = Math.cos(items.length * 78.233) * 0.015;
         items.push({
-          x: px,
-          y: y,
+          x: px + jitterX,
+          y: y + jitterY,
           text: phrases[items.length % phrases.length],
-          color: colors[items.length % colors.length],
-          order: items.length,
-          delay: 0.04 + (items.length * 0.012) + distFromCenter * 0.08
+          color: colors[(items.length + rowIdx) % colors.length],
+          delay: 0.06 + items.length * 0.055
         });
       }
     }
   }
-
-  // Urutkan sedikit acak-terarah supaya munculnya mengalir alami membentuk hati
-  items.sort((a, b) => (a.delay + (a.order % 5) * 0.03) - (b.delay + (b.order % 5) * 0.03));
 }
 
 function resetAnimation() {
@@ -120,30 +127,27 @@ function render(now) {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, w, h);
 
-  const scale = Math.min(w * 0.42, h * 0.42, 340);
+  const scale = Math.min(w * 0.43, h * 0.43, 350);
   const cx = w / 2;
-  const cy = h / 2 + scale * 0.06;
+  const cy = h / 2 + scale * 0.05;
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const fontSize = Math.max(9, Math.min(13, scale * 0.036));
-  ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+  const fontSize = Math.max(9.5, Math.min(12.5, scale * 0.033));
+  ctx.font = `500 ${fontSize}px system-ui, -apple-system, sans-serif`;
 
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    const p = Math.min(1, Math.max(0, (elapsed - it.delay) / 0.35));
+    const p = Math.min(1, Math.max(0, (elapsed - it.delay) / 0.25));
     if (p <= 0) continue;
 
     const screenX = cx + it.x * scale;
     const screenY = cy - it.y * scale;
-    const popY = screenY + (1 - p) * 6;
 
     ctx.save();
     ctx.globalAlpha = p;
     ctx.fillStyle = it.color;
-    ctx.shadowColor = it.color;
-    ctx.shadowBlur = 8;
-    ctx.fillText(it.text, screenX, popY);
+    ctx.fillText(it.text, screenX, screenY);
     ctx.restore();
   }
 
