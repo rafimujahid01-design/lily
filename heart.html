@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Love Heart ❤️</title>
 <style>
   *, *::before, *::after {
@@ -24,7 +24,7 @@
   .controls {
     position: fixed;
     right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom));
+    bottom: 16px;
     z-index: 10;
     display: flex;
     gap: 8px;
@@ -57,9 +57,9 @@ const SC = 21;
 const OY = 20;
 const DURATION = 10;
 const ANIM_FRAMES = 42;
-const LIFT = 26;
-const GAP = 6;
-const SIZES = [8.5, 9.5, 10.5, 11.5];
+const LIFT = 34;
+const GAP = 7;
+const SIZES = [9, 10, 11, 12];
 const BG_RGB = [6 / 255, 2 / 255, 8 / 255];
 const FLASH_RGB = [1.0, 0.78, 0.78];
 
@@ -242,7 +242,7 @@ function buildOrder() {
   const ordered = [...edges, ...inner];
   ordered.forEach((p, idx) => {
     p.spawnTime = 0.2 + (idx / ordered.length) * DURATION;
-    p.dx = (rng() * 16) - 8;
+    p.dx = (rng() * 20) - 10;
     p.shimmerUntil = 0;
   });
   return ordered;
@@ -272,12 +272,8 @@ function render(now) {
   ctx.fillStyle = "#060208";
   ctx.fillRect(0, 0, w, h);
 
-  const isPortraitPhone = w <= 500 && h > w;
-  const fitScale = isPortraitPhone
-    ? Math.min((w * 0.92) / 680, (h * 0.62) / 620)
-    : Math.min(w / 760, h / 760, 1.15);
-
-  ctx.translate(w / 2, h / 2 - (isPortraitPhone ? 12 : 0));
+  const fitScale = Math.min(w / 760, h / 760, 1.15);
+  ctx.translate(w / 2, h / 2);
   ctx.scale(fitScale, fitScale);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -303,14 +299,17 @@ function render(now) {
     const py = y - (1 - e) * LIFT;
     const c = p.color;
 
+    // Shadow
     ctx.font = `bold ${p.size}px Arial, sans-serif`;
     ctx.fillStyle = rgbStr(mixRGB(BG_RGB, dimRGB(c, 0.30), e));
     ctx.fillText(p.text, x + 2, y + 3);
 
+    // Halo
     ctx.font = `bold ${p.size + 1}px Arial, sans-serif`;
     ctx.fillStyle = rgbStr(mixRGB(BG_RGB, dimRGB(c, 0.20), e * e));
     ctx.fillText(p.text, px, py);
 
+    // Main text + flash/shimmer
     let col;
     if (u < 1) {
       const flash = 0.75 * Math.sin(Math.PI * Math.max(0, Math.min(1, (u - 0.55) / 0.45)));
