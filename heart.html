@@ -255,3 +255,110 @@ let nextShimmerAt = 0;
 function resetAnimation() {
   items = buildOrder();
   startTime = performance.now();
+  nextShimmerAt = 0;
+}
+
+function render(now) {
+  const elapsed = (now - startTime) / 1000;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = "#060208";
+  ctx.fillRect(0, 0, w, h);
+
+  const isPortraitPhone = w <= 500 && h > w;
+  const fitScale = isPortraitPhone
+    ? Math.min((w * 0.92) / 680, (h * 0.62) / 620)
+    : Math.min(w / 760, h / 760, 1.15);
+
+  ctx.translate(w / 2, h / 2 - (isPortraitPhone ? 12 : 0));
+  ctx.scale(fitScale, fitScale);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const animDuration = (ANIM_FRAMES * 16) / 1000;
+  const allDone = elapsed > DURATION + animDuration + 0.3;
+
+  if (allDone && now >= nextShimmerAt && items.length > 0) {
+    const pick = items[Math.floor(Math.random() * items.length)];
+    pick.shimmerUntil = now + 260;
+    nextShimmerAt = now + 140;
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i];
+    if (elapsed < p.spawnTime) continue;
+
+    const u = Math.min(1, (elapsed - p.spawnTime) / animDuration);
+    const e = 1 - Math.pow(1 - u, 3);
+    const x = p.x;
+    const y = -p.y;
+    const px = x + p.dx * (1 - e);
+    const py = y - (1 - e) * LIFT;
+    const c = p.color;
+
+    ctx.font = `bold ${p.size}px Arial, sans-serif`;
+    ctx.fillStyle = rgbStr(mixRGB(BG_RGB, dimRGB(c, 0.30), e));
+    ctx.fillText(p.text, x + 2, y + 3);
+
+    ctx.font = `bold ${p.size + 1}px Arial, sans-serif`;
+    ctx.fillStyle = rgbStr(mixRGB(BG_RGB, dimRGB(c, 0.20), e * e));
+    ctx.fillText(p.text, px, py);
+
+    let col;
+    if (u < 1) {
+      const flash = 0.75 * Math.sin(Math.PI * Math.max(0, Math.min(1, (u - 0.55) / 0.45)));
+      col = mixRGB(mixRGB(BG_RGB, c, Math.pow(e, 1.5)), FLASH_RGB, flash);
+    } else if (now < p.shimmerUntil) {
+      col = mixRGB(c, FLASH_RGB, 0.6);
+    } else {
+      col = c;
+    }
+
+    ctx.font = `bold ${p.size}px Arial, sans-serif`;
+    ctx.fillStyle = rgbStr(col);
+    ctx.fillText(p.text, u < 1 ? px : x, u < 1 ? py : y);
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+requestAnimationFrame(render);
+
+document.getElementById("replayBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  resetAnimation();
+});
+
+const bgm = document.getElementById("bgm");
+const musicBtn = document.getElementById("musicBtn");
+
+musicBtn.addEventListener("click", async (e) => {
+  e.stopPropagation();
+  if (bgm.paused) {
+    await bgm.play();
+    musicBtn.textContent = "Pause Music";
+  } else {
+    bgm.pause();
+    musicBtn.textContent = "Play Music";
+  }
+});
+
+document.addEventListener("pointerdown", async () => {
+  if (bgm.paused) {
+    try {
+      await bgm.play();
+      musicBtn.textContent = "Pause Music";
+    } catch (err) {}
+  }
+}, { once: true });
+</script>
+</body>
+</html>
